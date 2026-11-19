@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#14100c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>地下生存堡垒</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏚️</text></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <div id="main">
+    <header id="hud">
+      <div id="res"></div>
+      <div id="ctrl">
+        <span id="dayInfo"></span>
+        <button id="btnNight" class="cbtn night">🌙 入夜</button>
+        <button id="btnSpeed" class="cbtn">▶ 1x</button>
+        <button id="btnHelp" class="cbtn">?</button>
+      </div>
+    </header>
+    <div id="hint" class="hidden"><span id="hintText"></span><button id="hintClose">✕</button></div>
+    <div id="stage"><canvas id="cv"></canvas><div id="toasts"></div></div>
+  </div>
+  <aside id="panel"></aside>
+</div>
+<div id="modal" class="hidden"><div class="box" id="modalBox"></div></div>
+<script src="game.js"></script>
+</body>
+</html>
