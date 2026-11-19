@@ -3,7 +3,7 @@ html,body{height:100%;background:#14100c;color:#f1e7d6;font-family:-apple-system
 button{font:inherit;color:inherit;cursor:pointer;border:none;touch-action:manipulation}
 #app{position:fixed;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);max-width:620px;margin:0 auto}
 #main{flex:1;display:flex;flex-direction:column;min-height:0}
-#hud{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px;padding:6px 8px;background:#211a13;border-bottom:1px solid #3d3122}
+#hud{background:linear-gradient(#2b2219,#1d1711);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px;padding:6px 8px;border-bottom:1px solid #4a3a26;box-shadow:0 2px 8px rgba(0,0,0,.5);z-index:2}
 #res{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:14px;font-weight:600}
 #res .r{white-space:nowrap}
 #res .bad{color:#ff6b5b}
@@ -26,7 +26,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:none;touch-action:manipu
 .toast.warn{border-color:#c0392b;color:#ffd0c8}
 .toast.good{border-color:#4f8f3a;color:#d9ffc8}
 @keyframes tin{from{opacity:0;transform:translateY(-6px)}to{opacity:1}}
-#panel{background:#211a13;border-top:1px solid #3d3122;padding:8px 10px 10px;height:36%;max-height:300px;min-height:180px;overflow-y:auto;font-size:14px}
+#panel{border-top:1px solid #4a3a26;padding:8px 10px 10px;height:30%;max-height:280px;min-height:160px;overflow-y:auto;font-size:14px}
 #panel h3{font-size:16px;margin-bottom:4px;display:flex;align-items:center;gap:6px}
 #panel .sub{font-size:12px;opacity:.75;margin-bottom:6px;line-height:1.4}
 #panel .row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
@@ -64,3 +64,37 @@ button{font:inherit;color:inherit;cursor:pointer;border:none;touch-action:manipu
   #panel{height:auto;max-height:none;min-height:0;width:300px;border-top:none;border-left:1px solid #3d3122}
   .bgrid{grid-template-columns:repeat(4,1fr)}
 }
+
+.ico{display:inline-block;width:17px;height:17px;vertical-align:-3px;margin-right:2px}
+.ico svg{width:100%;height:100%;display:block}
+#res .r{background:rgba(0,0,0,.28);border:1px solid #3d3122;border-radius:9px;padding:2px 7px 2px 4px}
+#dayInfo{background:rgba(0,0,0,.3);padding:3px 8px;border-radius:9px;border:1px solid #4a3a26}
+#dayInfo.night{color:#c9c6ff;border-color:#4a4f8c}
+#dayInfo.day{color:#ffe28a}
+.cbtn{background:linear-gradient(#4a3a28,#33281c);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 2px 0 rgba(0,0,0,.4)}
+.cbtn.night{background:linear-gradient(#3a3f7a,#262a55)}
+#panel{background:linear-gradient(#2a2118,#1c1610);box-shadow:0 -3px 10px rgba(0,0,0,.45);z-index:2}
+.abtn{background:linear-gradient(#5a4630,#3f3122);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 2px 0 rgba(0,0,0,.45)}
+.abtn.green{background:linear-gradient(#3d7a35,#285222)}
+.abtn.red{background:linear-gradient(#7a362d,#52231d)}
+.abtn.blue{background:linear-gradient(#35548a,#243a63)}
+.bitem{background:linear-gradient(#3a2e21,#2a2118);padding:4px 3px 6px}
+.bitem img{width:100%;max-width:64px;aspect-ratio:1;border-radius:6px;display:block;margin:0 auto 3px;border:1px solid #5a4630}
+.bitem .cost .ico{width:13px;height:13px}
+.chip{display:inline-flex;align-items:center;gap:4px;border:1px solid #4a3a26;color:#f1e7d6;font-size:12px;padding:2px 8px 2px 2px}
+.chip img{width:22px;height:22px;border-radius:50%;background:#3a2e21}
+.chip small{opacity:.7}
+.phead{display:flex;gap:10px;align-items:center;margin-bottom:4px}
+.phead>div{flex:1;min-width:0}
+.portrait{width:58px;height:58px;border-radius:10px;border:2px solid #6e5637;background:#3a2e21;flex:none}
+.ctrlrow{display:flex;gap:14px;align-items:center;margin-top:6px}
+.ctrlrow .col{display:flex;flex-direction:column;gap:6px}
+.dpad{display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,40px);gap:3px;flex:none}
+.dpad button{background:linear-gradient(#4a3a28,#2e241a);border:1px solid #6e5637;border-radius:10px;font-size:16px;box-shadow:0 2px 0 rgba(0,0,0,.45)}
+.dpad button:active{transform:scale(.92);background:#6e5637}
+.dpad .up{grid-column:2;grid-row:1}.dpad .lf{grid-column:1;grid-row:2}.dpad .rt{grid-column:3;grid-row:2}.dpad .dn{grid-column:2;grid-row:3}
+#zoom{position:absolute;right:8px;bottom:10px;display:flex;flex-direction:column;gap:6px}
+#zoom button{width:38px;height:38px;border-radius:50%;background:rgba(30,24,16,.82);border:1px solid #6e5637;font-size:18px;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+#zoom button:active{transform:scale(.92)}
+#stage{background:#0b0806}
+#modal .box{background:linear-gradient(#33281d,#241c14);box-shadow:0 10px 40px rgba(0,0,0,.6)}
