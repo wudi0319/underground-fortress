@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>地下生存堡垒</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23211a13'/><path d='M20 45 50 20 80 45v35H20z' fill='%23847a6a'/><rect x='42' y='55' width='16' height='25' fill='%23ffd34e'/></svg>">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <div id="app">
@@ -22,12 +22,26 @@
       </div>
     </header>
     <div id="hint" class="hidden"><span id="hintText"></span><button id="hintClose">✕</button></div>
-    <div id="stage"><canvas id="cv"></canvas><div id="toasts"></div><div id="zoom"><button id="zIn" title="放大">＋</button><button id="zOut" title="缩小">－</button><button id="zFit" title="查看全图">⤢</button></div></div>
+    <div id="stage">
+      <canvas id="cv"></canvas><div id="toasts"></div>
+      <div id="scout">
+        <div id="scoutInfo" class="hidden" role="status"></div>
+        <button id="btnScout" class="cbtn" aria-pressed="false" aria-controls="scoutInfo">来袭路线</button>
+      </div>
+      <div id="zoom"><button id="zIn" title="放大">＋</button><button id="zOut" title="缩小">－</button><button id="zFit" title="查看全图">⤢</button></div>
+    </div>
   </div>
-  <aside id="panel"></aside>
+  <aside id="panel">
+    <section id="roster" aria-labelledby="rosterTitle">
+      <h3 id="rosterTitle">人员列表</h3>
+      <div id="rosterList"></div>
+      <p id="dispatchHint" role="status">选人，再点房间或通道</p>
+    </section>
+    <div id="panelBody"></div>
+  </aside>
 </div>
 <div id="modal" class="hidden"><div class="box" id="modalBox"></div></div>
 <script src="art.js?v=2"></script>
-<script src="game.js?v=2"></script>
+<script src="game.js?v=3"></script>
 </body>
 </html>

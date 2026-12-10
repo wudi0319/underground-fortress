@@ -1,4 +1,4 @@
-/* 地下生存堡垒 v2 — 纯原生 JS，无外部依赖（美术见 art.js） */
+/* 地下生存堡垒 — 纯原生 JS，无外部依赖（美术见 art.js） */
 (() => {
 'use strict';
 const COLS = 7, ROWS = 9;              // 第 0 行为地表
@@ -30,7 +30,7 @@ const MONS = {
 const HINTS = [
   '欢迎来到地下堡垒！拖动可移动视角，双指/滚轮缩放。点击闪烁的岩层格子，花费材料挖出新空间。',
   '点击刚挖好的空地，选择要建造的设施。建议先建 发电室 或 工坊。',
-  '点一下幸存者选中他，再点一个房间，他就会走过去；走进有空岗位的房间会自动开始工作！',
+  '从人员列表选一个幸存者，再点地图上的房间。房间有空岗位时，他到达后会自动开始工作！',
   '夜里变异体会从地表入口顺着通道冲向指挥核心。在通道上建 炮塔 和 路障，也可以把人派到前线开枪！准备好就点「入夜」。',
   '撑过了第一夜！记得修理受损房间、扩建宿舍迎接新幸存者。每晚怪物会更多更强。',
 ];
@@ -43,7 +43,7 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 let G = null;
 let fx = { floats: [], parts: [], tracers: [], corpses: [], t: 0, marker: null };
 let sel = -1, selSurv = null;
-let speed = 1, paused = false;
+let speed = 1, paused = false, scoutOpen = false;
 
 /* ---------- 初始化 / 存档 ---------- */
 function newGame() {
@@ -51,7 +51,8 @@ function newGame() {
   for (let i = 0; i < COLS * ROWS; i++) grid.push({ t: i < COLS ? 'sky' : 'rock' });
   grid[ENT] = { t: 'entrance' };
   const set = (r, c, t) => { const R = ROOMS[t]; grid[idx(r, c)] = R ? { t, hp: R.hp, max: R.hp } : { t }; };
-  set(1, 3, 'empty'); set(2, 3, 'empty'); set(3, 3, 'core'); set(3, 2, 'farm'); set(3, 4, 'water');
+  set(1, 3, 'empty'); set(2, 3, 'empty'); set(3, 3, 'empty');
+  set(4, 3, 'core'); set(3, 2, 'farm'); set(3, 4, 'water');
   G = {
     v: 2, day: 1, phase: 'day', time: DAY_LEN, over: false,
     res: { food: 20, water: 20, mat: 60 },
@@ -155,10 +156,13 @@ function homeCell(s) {
 }
 function order(s, cell, mode) {
   if (!isDug(G.grid[cell])) return false;
-  const prevRoom = s.room;
-  if (mode === 'tap' || mode === 'pad') { s.room = null; s.post = null; s.prevRoom = prevRoom; }
-  if (!moveTo(s, cell, mode)) { s.room = prevRoom; return false; }
-  if (mode === 'tap' && cell !== sCell(s)) fx.marker = { cell, t: 0 };
+  if (!moveTo(s, cell, mode)) return false;
+  if (mode === 'tap' || mode === 'pad') {
+    s.prevRoom = s.room;
+    s.room = null;
+    s.post = null;
+  }
+  if (mode === 'tap') fx.marker = { cell, t: 0 };
   return true;
 }
 function arrive(s) {
@@ -256,15 +260,17 @@ const A = {
 };
 
 /* ---------- 昼夜与波次 ---------- */
+const regularWaveSize = day => 2 + Math.round(day * 1.6);
+const hasQueen = day => day % 5 === 0;
 function waveFor(day) {
-  const list = []; const n = 2 + Math.round(day * 1.6);
+  const list = []; const n = regularWaveSize(day);
   for (let k = 0; k < n; k++) {
     const r = Math.random(); let t = 'crawler';
     if (day >= 4 && r < 0.06 + day * 0.02) t = 'brute';
     else if (day >= 2 && r < 0.45) t = 'borer';
     list.push(t);
   }
-  if (day % 5 === 0) list.push('queen');
+  if (hasQueen(day)) list.push('queen');
   return list;
 }
 function startNight() {
@@ -442,7 +448,7 @@ function resize() {
   zMin = Math.min(w / (WB.x1 - WB.x0), h / (WB.y1 - WB.y0));
   zMax = Math.max(zMin * 2, 240);
   if (!camInit) {
-    cam.z = Math.max(zMin, Math.min(w / 4.2, h / 5.4, 165));
+    cam.z = Math.max(zMin, Math.min(w / 4.2, h / 6.2, 165));
     cam.x = 3.5 - w / cam.z / 2; cam.y = -1.0; camInit = true;
   } else if (prevCenter) { cam.z = Math.max(zMin, Math.min(zMax, cam.z)); cam.x = prevCenter.x - w / cam.z / 2; cam.y = prevCenter.y - h / cam.z / 2; }
   clampCam();
@@ -456,6 +462,30 @@ function clampCam() {
 function zoomAt(sx, sy, f) { const wx = cam.x + sx / cam.z, wy = cam.y + sy / cam.z; cam.z = Math.max(zMin, Math.min(zMax, cam.z * f)); cam.x = wx - sx / cam.z; cam.y = wy - sy / cam.z; clampCam(); }
 function centerOn(x, y) { cam.x = x - V.w / cam.z / 2; cam.y = y - V.h / cam.z / 2; clampCam(); }
 const W2S = (x, y) => [(x - cam.x) * cam.z, (y - cam.y) * cam.z];
+
+function drawScoutRoute(t) {
+  const path = bfs(ENT, coreIdx());
+  if (!path) return;
+  const points = path.map(i => {
+    const [r, c] = rc(i);
+    return [c + 0.5, r + 0.49];
+  });
+  ctx.save();
+  Art.line(ctx, points.flat(), 0.10, 'rgba(45,16,8,.9)');
+  ctx.setLineDash([0.13, 0.09]);
+  ctx.lineDashOffset = -t * 0.5;
+  Art.line(ctx, points.flat(), 0.045, '#ff9e65');
+  ctx.setLineDash([]);
+  for (let i = 1; i < points.length; i++) {
+    const [x, y] = points[i], [px, py] = points[i - 1];
+    ctx.save();
+    ctx.translate((px + x) / 2, (py + y) / 2);
+    ctx.rotate(Math.atan2(y - py, x - px));
+    Art.line(ctx, [-0.08, -0.09, 0.03, 0, -0.08, 0.09], 0.035, '#ffd3ae');
+    ctx.restore();
+  }
+  ctx.restore();
+}
 
 /* ---------- 渲染 ---------- */
 let bgCache = null; const PAD = 3, TEX = 128;
@@ -535,10 +565,12 @@ function draw() {
       ctx.restore(); ctx.globalAlpha = 1;
     }
   }
+  if (scoutOpen) drawScoutRoute(t);
   // 选中格子
   if (sel >= 0) { const [r, c] = rc(sel); ctx.strokeStyle = '#ffd34e'; ctx.lineWidth = 0.035; ctx.shadowColor = '#ffd34e'; ctx.shadowBlur = 10; ctx.strokeRect(c + 0.03, r + 0.03, 0.94, 0.94); ctx.shadowBlur = 0; }
   // 路径标记
-  const ss = selSurv != null ? G.surv.find(s => s.id === selSurv) : null;
+  const ss = selSurv != null ? G.surv.find(s => s.id === selSurv)
+    : G.surv.find(s => s.mode === 'tap' && s.dest === sel);
   if (ss && ss.wp.length && ss.mode !== null) {
     ctx.setLineDash([0.05, 0.05]); ctx.lineDashOffset = -t * 0.3; Art.line(ctx, [ss.x, ss.y - 0.02, ...ss.wp.flatMap(p => [p.x, p.y - 0.02])], 0.025, 'rgba(255,211,78,.85)'); ctx.setLineDash([]);
     const L = ss.wp[ss.wp.length - 1]; const pr = 0.08 + 0.03 * Math.sin(t * 6);
@@ -641,7 +673,7 @@ function closeModal() { $('modal').classList.add('hidden'); paused = false; }
 const fmt = v => Math.floor(v);
 function rateTxt(v) { if (Math.abs(v) < 0.005) return ''; const s = (v * 10).toFixed(1); return `<span class="rate ${v > 0 ? 'up' : 'down'}">${v > 0 ? '+' : ''}${s}</span>`; }
 const ico = k => `<i class="ico">${Art.ICON[k]}</i>`;
-let lastHud = '', lastPanel = '';
+let lastHud = '', lastPanel = '', rosterIds = null;
 function renderHud() {
   const P = G.pw || powerInfo(), R = G.rate || { food: 0, water: 0, mat: 0 };
   const cap = capTotal();
@@ -656,8 +688,13 @@ function renderHud() {
   $('dayInfo').className = G.phase;
   $('btnNight').classList.toggle('disabled', G.phase !== 'day');
   const sp = paused ? '❚❚ 暂停' : '▶ ' + speed + 'x'; if ($('btnSpeed').textContent !== sp) $('btnSpeed').textContent = sp;
+  if (scoutOpen) {
+    const queen = hasQueen(G.day);
+    const info = `${G.phase === 'day' ? '今晚预计' : '本夜来袭'} ${regularWaveSize(G.day) + Number(queen)} 只${queen ? '（含母巢）' : ''} · 橙线通往核心${G.day >= 2 ? '，掘地虫可能改攻其他房间' : ''}`;
+    if ($('scoutInfo').textContent !== info) $('scoutInfo').textContent = info;
+  }
 }
-function survChips(list, clickable) {
+function survChips(list) {
   if (!list.length) return '<span class="chip">（无）</span>';
   return list.map(s => `<button class="chip ${s.hp < s.max * 0.6 ? 'hurt' : ''}" data-a="pickSurv" data-id="${s.id}"><img src="${portrait(s)}" alt="">${s.name} <small>❤${Math.ceil(s.hp)}</small></button>`).join('');
 }
@@ -669,14 +706,41 @@ function survStatus(s) {
   if (s.post !== null) return `在${nm(s.post)}待命`;
   return cur === coreIdx() ? '在指挥核心待命' : '空闲';
 }
+function renderRoster(selected) {
+  const list = $('rosterList');
+  const ids = G.surv.map(s => s.id).join(',');
+  if (ids !== rosterIds) {
+    list.replaceChildren(...G.surv.map(s => {
+      const button = document.createElement('button');
+      button.className = 'chip';
+      button.dataset.a = 'pickSurv';
+      button.dataset.id = s.id;
+      button.innerHTML = '<img alt=""><span><b></b><small></small></span>';
+      button.querySelector('img').src = portrait(s);
+      button.querySelector('b').textContent = s.name;
+      return button;
+    }));
+    rosterIds = ids;
+  }
+  G.surv.forEach((s, i) => {
+    const button = list.children[i], status = button.querySelector('small');
+    const description = survStatus(s);
+    if (status.textContent !== description) status.textContent = description;
+    button.setAttribute('aria-pressed', String(s === selected));
+    button.classList.toggle('hurt', s.hp < s.max * 0.6);
+  });
+  const hint = selected ? `派遣 ${selected.name}：点击房间或通道` : '选人，再点房间或通道';
+  if ($('dispatchHint').textContent !== hint) $('dispatchHint').textContent = hint;
+}
 function renderPanel() {
   let h = '';
   const s = selSurv != null ? G.surv.find(v => v.id === selSurv) : null;
+  renderRoster(s);
   if (s) {
     const f = s.hp / s.max;
     h = `<div class="phead"><img class="portrait" src="${portrait(s)}" alt=""><div><h3>${s.name}</h3><div class="sub">${survStatus(s)}${s.aim > 0 ? ' · <b style="color:#ff8a70">交火中</b>' : ''}</div>
       <div class="hpbar"><i style="width:${Math.round(f * 100)}%;background:${f > .5 ? '#6ccf55' : f > .25 ? '#f2c14e' : '#e2483d'}"></i></div></div></div>
-      <div class="sub">👉 点击地图上的任意房间/通道，${s.name} 会走过去。走进有空岗位的房间会自动开始工作；夜里派到前线可以开枪打怪。</div>
+      <div class="sub">抵达有空岗位的房间后自动上岗。也可以派到通道驻守。</div>
       <div class="ctrlrow"><div class="dpad">
         <button data-a="pad" data-d="u" class="up">▲</button><button data-a="pad" data-d="l" class="lf">◀</button><button data-a="pad" data-d="r" class="rt">▶</button><button data-a="pad" data-d="d" class="dn">▼</button>
       </div><div class="col">
@@ -685,8 +749,7 @@ function renderPanel() {
         <button class="abtn" data-a="deselect">✕ 取消选择</button>
       </div></div>`;
   } else if (sel < 0 || !G.grid[sel] || G.grid[sel].t === 'sky') {
-    h = `<h3>地下生存堡垒</h3><div class="sub">拖动地图移动视角，双指或滚轮缩放。点击格子挖掘、建造；<b>点击小人选中他，再点房间让他走过去</b>。白天发展，夜晚守住指挥核心！</div>
-      <div class="sub">幸存者（点击选中）：</div><div class="chips">${survChips(G.surv)}</div>
+    h = `<h3>地下生存堡垒</h3><div class="sub">点击格子挖掘或建造。拖动地图移动视角，双指或滚轮缩放。</div>
       <div class="row"><button class="abtn blue" data-a="repairAll">全部维修</button></div>`;
   } else {
     const c = G.grid[sel], R = ROOMS[c.t], [r] = rc(sel);
@@ -709,14 +772,14 @@ function renderPanel() {
       if (c.t === 'core') h += `<div class="sub">在核心待命的人：</div><div class="chips">${survChips(inCell(sel))}</div>`;
       else if (R.cap) h += `<div class="chips">${survChips(w)}</div>`;
       h += `<div class="row">`;
-      if (R.cap) h += `<button class="abtn green" data-a="assign" ${w.length < R.cap ? '' : 'disabled'}>＋分配</button><button class="abtn" data-a="unassign" ${w.length ? '' : 'disabled'}>－撤回</button>`;
+      if (R.cap) h += `<button class="abtn green" data-a="assign" ${w.length < R.cap ? '' : 'disabled'}>自动分配</button><button class="abtn" data-a="unassign" ${w.length ? '' : 'disabled'}>－撤回</button>`;
       if (c.hp < c.max) h += `<button class="abtn blue" data-a="repair" ${G.res.mat >= repairCost(c) ? '' : 'disabled'}>维修（材料 ${repairCost(c)}）</button>`;
       if (c.t === 'core') h += `<button class="abtn blue" data-a="repairAll">全部维修</button>`;
       if (R.cost) h += `<button class="abtn red" data-a="demolish">拆除</button>`;
       h += `</div><div class="bdesc">${R.desc}</div>`;
     }
   }
-  if (h !== lastPanel) { $('panel').innerHTML = h; lastPanel = h; }
+  if (h !== lastPanel) { $('panelBody').innerHTML = h; lastPanel = h; }
 }
 function padMove(d) {
   const s = G.surv.find(v => v.id === selSurv); if (!s) return;
@@ -727,14 +790,14 @@ function padMove(d) {
   const [sx, sy] = W2S(b + 0.5, a + 0.5); if (sx < V.w * 0.15 || sx > V.w * 0.85 || sy < V.h * 0.15 || sy > V.h * 0.85) camGoal = { x: b + 0.5, y: a + 0.5 };
 }
 let camGoal = null;
-function selectSurv(id) { selSurv = id; sel = -1; lastPanel = ''; renderPanel(); }
+function selectSurv(id) { selSurv = id; sel = -1; $('panelBody').scrollTop = 0; renderPanel(); }
 $('panel').addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b || b.disabled || !G || G.over) return;
   const a = b.dataset.a;
   const s = G.surv.find(v => v.id === selSurv);
   if (a === 'build') A.build(sel, b.dataset.t);
   else if (a === 'repairAll') A.repairAll();
-  else if (a === 'pickSurv') { selectSurv(+b.dataset.id); const t = G.surv.find(v => v.id === +b.dataset.id); if (t) camGoal = { x: t.x, y: t.y - 0.3 }; }
+  else if (a === 'pickSurv') selectSurv(selSurv === +b.dataset.id ? null : +b.dataset.id);
   else if (a === 'pad') padMove(b.dataset.d);
   else if (a === 'locate') { if (s) camGoal = { x: s.x, y: s.y - 0.3 }; }
   else if (a === 'goCore') { if (s) { s.room = null; s.post = null; moveTo(s, coreIdx(), 'home'); } }
@@ -772,27 +835,31 @@ function endPtr(e) {
 }
 cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
 cv.addEventListener('wheel', e => { e.preventDefault(); const rect = cv.getBoundingClientRect(); zoomAt(e.clientX - rect.left, e.clientY - rect.top, Math.exp(-e.deltaY * 0.0015)); camGoal = null; }, { passive: false });
-function survAt(wx, wy) {
-  let best = null, bd = 1e9;
-  for (const s of G.surv) { const dx = Math.abs(wx - s.x), dy = wy - (s.y - 0.22); if (dx < 0.2 && Math.abs(dy) < 0.3) { const d = dx + Math.abs(dy) * 0.5; if (d < bd) { bd = d; best = s; } } }
-  return best;
-}
 function tap(sx, sy) {
   if (!G || G.over) return;
   const wx = cam.x + sx / cam.z, wy = cam.y + sy / cam.z;
-  const hit = survAt(wx, wy);
-  if (hit) { if (selSurv === hit.id) selSurv = null; else { selSurv = hit.id; sel = -1; } lastPanel = ''; renderPanel(); return; }
   const i = cellAt(wx, wy);
   const s = selSurv != null ? G.surv.find(v => v.id === selSurv) : null;
-  if (s && i >= 0 && isDug(G.grid[i])) { order(s, i, 'tap'); lastPanel = ''; renderPanel(); return; }
+  if (s && !order(s, i, 'tap')) {
+    toast(isDug(G.grid[i]) ? '没有可达的路线' : '请选择已挖通的房间或通道', 'warn');
+    return;
+  }
   selSurv = null;
   sel = (i < 0 || G.grid[i].t === 'sky') ? -1 : i;
-  lastPanel = ''; renderPanel();
+  $('panelBody').scrollTop = 0;
+  renderPanel();
+  if (s) save();
 }
 $('btnNight').onclick = () => { A.night(); renderHud(); };
 $('btnSpeed').onclick = () => { if (paused) paused = false; else speed = speed === 1 ? 2 : speed === 2 ? 3 : 1; renderHud(); };
 $('hintClose').onclick = hideHint;
 $('btnHelp').onclick = () => helpModal();
+$('btnScout').onclick = () => {
+  scoutOpen = !scoutOpen;
+  $('btnScout').setAttribute('aria-pressed', String(scoutOpen));
+  $('scoutInfo').classList.toggle('hidden', !scoutOpen);
+  renderHud();
+};
 $('zIn').onclick = () => zoomAt(V.w / 2, V.h / 2, 1.25);
 $('zOut').onclick = () => zoomAt(V.w / 2, V.h / 2, 0.8);
 $('zFit').onclick = () => { cam.z = zMin; clampCam(); };
@@ -801,12 +868,12 @@ $('modal').addEventListener('click', e => {
   const m = b.dataset.m;
   if (m === 'close') closeModal();
   else if (m === 'pause') { closeModal(); paused = true; renderHud(); }
-  else if (m === 'restart') { if (G.over || confirm('确定放弃当前进度，重新开始吗？')) { localStorage.removeItem(SAVE_KEY); newGame(); closeModal(); fx = { floats: [], parts: [], tracers: [], corpses: [], t: fx.t, marker: null }; portraits = {}; advTut(0); lastPanel = ''; } }
+  else if (m === 'restart') { if (G.over || confirm('确定放弃当前进度，重新开始吗？')) { localStorage.removeItem(SAVE_KEY); newGame(); closeModal(); fx = { floats: [], parts: [], tracers: [], corpses: [], t: fx.t, marker: null }; portraits = {}; rosterIds = null; advTut(0); lastPanel = ''; } }
 });
 document.addEventListener('keydown', e => {
   if (e.target && e.target.tagName === 'INPUT') return;
   const k = e.key;
-  if (k === ' ') { paused = !paused; renderHud(); e.preventDefault(); return; }
+  if (k === ' ') { if (e.target?.tagName !== 'BUTTON') { paused = !paused; renderHud(); e.preventDefault(); } return; }
   if (k === 'n' || k === 'N') { A.night(); return; }
   if (k === 'Escape') { sel = -1; selSurv = null; lastPanel = ''; return; }
   const dirs = { w: 'u', W: 'u', ArrowUp: 'u', s: 'd', S: 'd', ArrowDown: 'd', a: 'l', A: 'l', ArrowLeft: 'l', d: 'r', D: 'r', ArrowRight: 'r' };
@@ -824,11 +891,11 @@ function helpModal(first) {
   <p>末日之后，地表被<b>变异体</b>占领。你是地下避难所的指挥官，带领幸存者活下去！</p>
   <ul>
    <li><b>操作</b>：拖动移动视角，双指捏合/滚轮缩放。点击岩层挖掘，点击空地建造。</li>
-   <li><b>指挥幸存者</b>：点一下小人选中，再点任意房间，他会沿通道和梯子走过去；走进有空岗位的房间就开始工作。选中后也可以用方向键 / WASD / 屏幕方向键一格一格移动。</li>
+   <li><b>指挥幸存者</b>：从人员列表选人，再点房间或通道。他会沿通道和梯子走过去，房间有空岗位就自动上岗。选中后也可以用方向键 / WASD / 屏幕方向键一格一格移动。</li>
    <li><b>电力</b>：设施需要用电，电力不足会降低所有产出和炮塔威力。</li>
    <li><b>食物 / 净水</b>：每人持续消耗，耗尽后幸存者会掉血。</li>
    <li><b>材料</b>：来自工坊、拾荒和击杀变异体，用来挖掘、建造、维修。</li>
-   <li><b>夜晚</b>：变异体从地表入口沿通道冲向指挥核心，路过的房间和人都会受伤。用 路障 拖住、炮塔 消灭；幸存者会自动向附近的怪物开枪，可以把他们派到前线。掘地虫 会专门破坏你的设施。</li>
+   <li><b>夜晚</b>：点「来袭路线」查看敌人通往核心的路线。用路障拖住、炮塔消灭；幸存者会自动向附近的怪物开枪。掘地虫可能改攻其他设施。</li>
    <li>宿舍有空床位时，黎明会有新的幸存者加入。</li>
    <li><b>失败条件</b>：指挥核心被毁，或所有幸存者牺牲。看看你能坚持几天！</li>
   </ul>
