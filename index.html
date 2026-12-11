@@ -1,47 +1,61 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#14100c">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<title>地下生存堡垒</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23211a13'/><path d='M20 45 50 20 80 45v35H20z' fill='%23847a6a'/><rect x='42' y='55' width='16' height='25' fill='%23ffd34e'/></svg>">
-<link rel="stylesheet" href="style.css?v=3">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17120f">
+  <title>地下生存堡垒</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: #17120f;
+      color: #f5e9d8;
+    }
+    body {
+      display: grid;
+      align-items: center;
+      min-height: 100svh;
+      margin: 0;
+      background: radial-gradient(ellipse at top, #392c20, #17120f 65%);
+    }
+    main {
+      box-sizing: border-box;
+      width: min(100%, 49rem);
+      margin: auto;
+      padding: 2rem 1.25rem;
+    }
+    h1 { margin: 0 0 1.5rem; font-size: clamp(2rem, 7vw, 3.5rem); }
+    nav { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
+    a {
+      display: block;
+      padding: 1.25rem;
+      border: 1px solid #76573a;
+      border-radius: .75rem;
+      background: #2b2119;
+      color: inherit;
+      text-decoration: none;
+    }
+    a:hover, a:focus-visible { border-color: #ffca78; background: #3a2c20; }
+    a:focus-visible { outline: 2px solid #ffca78; outline-offset: 3px; }
+    h2 { margin: 0; color: #ffda9d; font-size: 1.35rem; }
+    p { margin: .5rem 0 0; color: #dfccb8; line-height: 1.6; }
+    @media (max-width: 34rem) { nav { grid-template-columns: 1fr; } }
+  </style>
 </head>
 <body>
-<div id="app">
-  <div id="main">
-    <header id="hud">
-      <div id="res"></div>
-      <div id="ctrl">
-        <span id="dayInfo"></span>
-        <button id="btnNight" class="cbtn night">🌙 入夜</button>
-        <button id="btnSpeed" class="cbtn">▶ 1x</button>
-        <button id="btnHelp" class="cbtn">?</button>
-      </div>
-    </header>
-    <div id="hint" class="hidden"><span id="hintText"></span><button id="hintClose">✕</button></div>
-    <div id="stage">
-      <canvas id="cv"></canvas><div id="toasts"></div>
-      <div id="scout">
-        <div id="scoutInfo" class="hidden" role="status"></div>
-        <button id="btnScout" class="cbtn" aria-pressed="false" aria-controls="scoutInfo">来袭路线</button>
-      </div>
-      <div id="zoom"><button id="zIn" title="放大">＋</button><button id="zOut" title="缩小">－</button><button id="zFit" title="查看全图">⤢</button></div>
-    </div>
-  </div>
-  <aside id="panel">
-    <section id="roster" aria-labelledby="rosterTitle">
-      <h3 id="rosterTitle">人员列表</h3>
-      <div id="rosterList"></div>
-      <p id="dispatchHint" role="status">选人，再点房间或通道</p>
-    </section>
-    <div id="panelBody"></div>
-  </aside>
-</div>
-<div id="modal" class="hidden"><div class="box" id="modalBox"></div></div>
-<script src="art.js?v=2"></script>
-<script src="game.js?v=3"></script>
+  <main>
+    <h1>地下生存堡垒</h1>
+    <nav aria-label="选择游戏模式">
+      <a href="./challenge/">
+        <h2>小狗挑战</h2>
+        <p>管理小狗队伍，升级基地，带队完成生存与撤离挑战。</p>
+      </a>
+      <a href="./classic/">
+        <h2>经典防守</h2>
+        <p>调度幸存者，挖掘房间，用炮塔和路障守住指挥核心。</p>
+      </a>
+    </nav>
+  </main>
 </body>
 </html>
